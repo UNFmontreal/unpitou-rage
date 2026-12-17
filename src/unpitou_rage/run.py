@@ -40,14 +40,14 @@ def mp2rage_to_t1w(
     out_path:Path,
 ) -> None:
 
-    unit1 = ants.image_read(unit1_path)
-    inv2 = ants.image_read(inv2_path)
+    unit1 = ants.image_read(str(unit1_path))
+    inv2 = ants.image_read(str(inv2_path))
 
     # remove bias from inv2 image
     inv2_n4 = ants.abp_n4(inv2)
     inv2_n4_norm = ants.iMath(inv2_n4, "Normalize")
 
-    unit1_inv2 = unit1 * inv2_n4_norm
+    unit1_inv2 = (unit1 - unit1.min()) * inv2_n4_norm
     out_path.parent.mkdir(parents=True, exist_ok=True)
     unit1_inv2.to_filename(out_path)
 
@@ -78,7 +78,7 @@ def main() -> None:
         out_entities["rec"] = "unit1xinv2"
         out_path = Path(layout.build_path(out_entities).replace(args.bids_path, args.derivatives_path))
         logging.info("processing %s %s", unit1.relpath, inv2.relpath)
-        mp2rage_to_t1w(unit1.path, inv2.path, out_path)
+        mp2rage_to_t1w(unit1, inv2, out_path)
         json_out_path = out_path.with_suffix("").with_suffix(".json")
         with open(json_out_path, 'w') as fd:
             json.dump(unit1.get_metadata(), fd, indent=2)
