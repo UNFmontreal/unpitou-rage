@@ -2,7 +2,7 @@
 // Works with Zed (Open Remote Project -> dev container) and the VS Code family.
 {
 	"name": "faire2 (Python, Apptainer, Claude Code)",
-	"image": "mcr.microsoft.com/devcontainers/python:3-bookworm",
+	"image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
 
 	"features": {
 		// Apptainer, run unprivileged (user namespaces + FUSE), see runArgs.
