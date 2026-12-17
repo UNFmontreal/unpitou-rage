@@ -4,6 +4,7 @@ import argparse
 import json
 import logging
 import os
+import re
 from pathlib import Path
 
 import ants
@@ -19,6 +20,7 @@ def parse_args() -> argparse.Namespace:
         "--participant-label",
         action="store",
         nargs="+",
+        type=lambda label: re.sub("^sub-", "", label),
         default=bids.layout.Query.ANY,
         help="a space delimited list of participant identifiers or a single "
         "identifier (the sub- prefix can be removed)",
@@ -27,6 +29,7 @@ def parse_args() -> argparse.Namespace:
         "--session-label",
         action="store",
         nargs="+",
+        type=lambda label: re.sub("^ses-", "", label),
         default=[bids.layout.Query.NONE, bids.layout.Query.ANY],
         help="a space delimited list of sessions identifiers or a single "
         "identifier (the ses- prefix can be removed)",
@@ -74,11 +77,12 @@ def main() -> None:
 
         out_entities = unit1.get_entities().copy()
         out_entities["suffix"] = "T1w"
-        out_entities["acq"] = "mp2rage"
-        out_entities["rec"] = "unit1xinv2"
-        out_path = Path(layout.build_path(out_entities).replace(args.bids_path, args.derivatives_path))
+        # append to existing labels, so that distinct inputs keep distinct outputs
+        out_entities["acquisition"] = out_entities.get("acquisition", "") + "mp2rage"
+        out_entities["reconstruction"] = out_entities.get("reconstruction", "") + "unit1xinv2"
+        out_path = Path(args.derivatives_path) / layout.build_path(out_entities, absolute_paths=False)
         logging.info("processing %s %s", unit1.relpath, inv2.relpath)
-        mp2rage_to_t1w(unit1, inv2, out_path)
+        mp2rage_to_t1w(unit1.path, inv2.path, out_path)
         json_out_path = out_path.with_suffix("").with_suffix(".json")
         with open(json_out_path, 'w') as fd:
             json.dump(unit1.get_metadata(), fd, indent=2)
