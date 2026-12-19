@@ -8,14 +8,52 @@ on:
     types: [created]
   workflow_dispatch:
 
+env:
+  PYTHON_VERSION: "3.12"
+
 jobs:
   validation:
-    uses: microsoft/action-python/.github/workflows/validation.yml@0.7.3
-    with:
-      workdir: '.'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [black, bandit, pylint, flake8, pytest]
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install package with test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install ".[test]"
+
+      - name: black
+        if: matrix.tool == 'black'
+        run: python -m black --check --diff src tests
+
+      - name: bandit
+        if: matrix.tool == 'bandit'
+        run: python -m bandit -c pyproject.toml -r src
+
+      - name: pylint
+        if: matrix.tool == 'pylint'
+        run: python -m pylint src
+
+      - name: flake8
+        if: matrix.tool == 'flake8'
+        run: python -m flake8 src tests
+
+      - name: pytest
+        if: matrix.tool == 'pytest'
+        run: python -m pytest tests
 
   publish:
-    uses: microsoft/action-python/.github/workflows/publish.yml@0.7.3
+    needs: validation
+    uses: ./.github/workflows/publish.yml
     secrets:
       PYPI_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
-      TEST_PYPI_PASSWORD: ${{ secrets.TEST_PYPI_PASSWORD  }}
+      TEST_PYPI_PASSWORD: ${{ secrets.TEST_PYPI_PASSWORD }}
