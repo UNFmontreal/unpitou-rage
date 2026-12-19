@@ -164,7 +164,7 @@ def test_pairs_unit1_with_inv2(dataset, out_dir, monkeypatch, conversions):
 
 def test_missing_inv2(dataset, out_dir, monkeypatch, conversions):
     add_mp2rage(dataset, inv2=False)
-    with pytest.raises(AssertionError, match="No second inversion"):
+    with pytest.raises(ValueError, match="No second inversion"):
         run_main(monkeypatch, dataset, out_dir)
     assert not conversions
 
@@ -173,7 +173,7 @@ def test_multiple_inv2(dataset, out_dir, monkeypatch, conversions):
     unit1 = add_mp2rage(dataset)
     for r in (1, 2):
         write_image(unit1.parent / f"sub-01_run-{r}_inv-2_MP2RAGE.nii.gz", np.ones((4, 4, 4)))
-    with pytest.raises(AssertionError, match="Multiple second inversion"):
+    with pytest.raises(ValueError, match="Multiple second inversion"):
         run_main(monkeypatch, dataset, out_dir)
     assert not conversions
 

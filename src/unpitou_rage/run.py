@@ -1,3 +1,5 @@
+"""Convert MP2RAGE UNIT1 images into T1w images usable by sMRIPrep or FreeSurfer."""
+
 from __future__ import annotations
 
 import argparse
@@ -12,7 +14,10 @@ import bids
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="unpitou-rage -- a simple BIDS-app to transform MP2RAGE for T1w processing (sMRIPrep, freesurfer)")
+    """Parse the command line arguments."""
+    p = argparse.ArgumentParser(
+        description="unpitou-rage -- a simple BIDS-app to transform MP2RAGE for T1w processing (sMRIPrep, freesurfer)"
+    )
     p.add_argument("bids_path", help="path to the BIDS dataset")
     p.add_argument("derivatives_path", help="path to the output BIDS dataset")
     p.add_argument("process", help="for BIDS-app compliance, not used")
@@ -38,11 +43,11 @@ def parse_args() -> argparse.Namespace:
 
 
 def mp2rage_to_t1w(
-    unit1_path:Path,
-    inv2_path:Path,
-    out_path:Path,
+    unit1_path: Path,
+    inv2_path: Path,
+    out_path: Path,
 ) -> None:
-
+    """Multiply the UNIT1 image by the bias-corrected, normalized INV2 image and save it."""
     unit1 = ants.image_read(str(unit1_path))
     inv2 = ants.image_read(str(inv2_path))
 
@@ -56,6 +61,7 @@ def mp2rage_to_t1w(
 
 
 def main() -> None:
+    """Run the BIDS-app on all UNIT1 images of the dataset."""
     args = parse_args()
     layout = bids.BIDSLayout(os.path.abspath(args.bids_path))
 
@@ -71,8 +77,10 @@ def main() -> None:
         inv2_entities["suffix"] = "MP2RAGE"
         inv2_entities["inv"] = 2
         inv2 = layout.get(**inv2_entities)
-        assert len(inv2) > 0, f"No second inversion image found for {unit1.relpath}"
-        assert len(inv2) == 1, f"Multiple second inversion image found for {unit1.relpath}, not BIDS valid."
+        if len(inv2) == 0:
+            raise ValueError(f"No second inversion image found for {unit1.relpath}")
+        if len(inv2) > 1:
+            raise ValueError(f"Multiple second inversion image found for {unit1.relpath}, not BIDS valid.")
         inv2 = inv2[0]
 
         out_entities = unit1.get_entities().copy()
@@ -84,8 +92,9 @@ def main() -> None:
         logging.info("processing %s %s", unit1.relpath, inv2.relpath)
         mp2rage_to_t1w(unit1.path, inv2.path, out_path)
         json_out_path = out_path.with_suffix("").with_suffix(".json")
-        with open(json_out_path, 'w') as fd:
+        with open(json_out_path, "w", encoding="utf-8") as fd:
             json.dump(unit1.get_metadata(), fd, indent=2)
+
 
 if __name__ == "__main__":
     main()
