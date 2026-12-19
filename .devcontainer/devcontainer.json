@@ -1,44 +1,40 @@
-// For format details, see https://aka.ms/devcontainer.json. For config options, see the README at:
-// https://github.com/microsoft/vscode-dev-containers/tree/v0.222.0/containers/python-3-miniconda
+// For format details, see https://aka.ms/devcontainer.json.
+// Works with Zed (Open Remote Project -> dev container) and the VS Code family.
 {
-	"name": "Python Environment",
-	"build": {
-		"dockerfile": "Dockerfile",
-		"context": ".."
+	"name": "faire2 (Python, Apptainer, Claude Code)",
+	"image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+
+	"features": {
+		// Apptainer, run unprivileged (user namespaces + FUSE), see runArgs.
+		"ghcr.io/miguelrodo/devcontainerfeatures/apptainer:1": {},
+		// Claude Code needs node; Zed's Claude Code (ACP) integration also uses it.
+		"ghcr.io/devcontainers/features/node:1": {},
+		// OpenSpec CLI (spec-driven change workflow used in openspec/).
+		"ghcr.io/jrussellsmyth/devcontainer-features/openspec:1": {}
 	},
-	"customizations": {
-		"vscode": {
-			"extensions": [
-				"editorconfig.editorconfig",
-				"github.vscode-pull-request-github",
-				"ms-azuretools.vscode-docker",
-				"ms-python.python",
-				"ms-python.vscode-pylance",
-				"ms-python.pylint",
-				"ms-python.isort",
-				"ms-python.flake8",
-				"ms-python.black-formatter",
-				"ms-vsliveshare.vsliveshare",
-				"ryanluker.vscode-coverage-gutters",
-				"bungcip.better-toml",
-				"GitHub.copilot"
-			],
-			"settings": {
-				"python.defaultInterpreterPath": "/usr/local/bin/python",
-				"black-formatter.path": [
-					"/usr/local/py-utils/bin/black"
-				],
-				"pylint.path": [
-					"/usr/local/py-utils/bin/pylint"
-				],
-				"flake8.path": [
-					"/usr/local/py-utils/bin/flake8"
-				],
-				"isort.path": [
-					"/usr/local/py-utils/bin/isort"
-				]
-			}
-		}
-	},
-	"onCreateCommand": "pre-commit install-hooks"
+
+	// Non-root user: apptainer must work without setuid/root.
+	"remoteUser": "vscode",
+
+	// Narrowly scoped relaxations instead of --privileged:
+	//  - /dev/fuse: squashfuse / fuse2fs / fuse-overlayfs mounts of SIF images
+	//  - seccomp/apparmor unconfined: Docker's default profiles block unshare(CLONE_NEWUSER)
+	//    and mount(2) inside the new user namespace, which apptainer's unprivileged mode needs
+	//  - systempaths=unconfined: unmasks /proc so apptainer can mount a fresh procfs in its userns
+	// No extra capabilities are added (no SYS_ADMIN) and the container stays unprivileged.
+	"runArgs": [
+		"--device=/dev/fuse",
+		"--security-opt=seccomp=unconfined",
+		"--security-opt=apparmor=unconfined",
+		"--security-opt=systempaths=unconfined"
+	],
+
+	// Persist Claude Code login/settings from the host (the directory must exist on the host).
+	"mounts": [
+		"source=${localEnv:HOME}/.claude,target=/home/vscode/.claude,type=bind"
+	],
+	"containerEnv": {
+		// Keep apptainer cache on a persistent volume rather than the container layer.
+		"APPTAINER_CACHEDIR": "/home/vscode/.cache/apptainer"
+	}
 }
