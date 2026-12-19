@@ -12,7 +12,7 @@ import bids
 
 
 def parse_args() -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="unpitou-rage -- a simple BIDS-app to transfrom MP2RAGE for T1w processing (sMRIPrep, freesurfer)")
+    p = argparse.ArgumentParser(description="unpitou-rage -- a simple BIDS-app to transform MP2RAGE for T1w processing (sMRIPrep, freesurfer)")
     p.add_argument("bids_path", help="path to the BIDS dataset")
     p.add_argument("derivatives_path", help="path to the output BIDS dataset")
     p.add_argument("process", help="for BIDS-app compliance, not used")
